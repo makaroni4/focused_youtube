@@ -37,7 +37,16 @@ import { initSubscriptionsPage } from "@helpers/pages/subscriptions-page"
 
 recordInstalledAtTimestamp()
 
-document.body.style.display = "block"
+// Marks the document as FY-enabled. Lives on <html> rather than <body> so that
+// cleanUpFYClasses() on SPA navigation does not drop it; CSS rules that must
+// stay applied across navigations are gated on it.
+const FY_ENABLED_CLASS = "fy-enabled"
+
+// The stylesheet hides <body> until we know whether FY is enabled, so rules
+// gated on FY_ENABLED_CLASS never flash content on first paint.
+const showPage = () => {
+  document.body.style.display = "block"
+}
 
 // Mirrors EXTENSION_ENABLED_KEY so async callbacks (timers, observers) can
 // bail out once the user disables the extension on an already open page.
@@ -130,6 +139,7 @@ browserAPI.storage.onChanged.addListener((changes) => {
         // below: background tabs only reload once a visibilitychange fires, which
         // is not guaranteed in every Chromium browser (reported on Dia, #86), and
         // until then the page stayed "focused".
+        document.documentElement.classList.remove(FY_ENABLED_CLASS)
         teardownFY()
       }
 
@@ -159,6 +169,8 @@ document.addEventListener("visibilitychange", () => {
 readStorageKeys([EXTENSION_ENABLED_KEY], (config) => {
   if(config[EXTENSION_ENABLED_KEY] || typeof(config[EXTENSION_ENABLED_KEY]) === "undefined") {
     fyEnabled = true
+    document.documentElement.classList.add(FY_ENABLED_CLASS)
+    showPage()
 
     initFY()
 
@@ -185,6 +197,7 @@ readStorageKeys([EXTENSION_ENABLED_KEY], (config) => {
       }
     })
   } else {
+    showPage()
     clearTheaterModeCookie()
   }
 })

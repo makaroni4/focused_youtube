@@ -48,6 +48,10 @@ const showPage = () => {
   document.body.style.display = "block"
 }
 
+// Safety net: if the storage read below fails or never calls back, show the
+// page anyway rather than leaving YouTube blank. showPage() is idempotent.
+setTimeout(showPage, 1000)
+
 // Mirrors EXTENSION_ENABLED_KEY so async callbacks (timers, observers) can
 // bail out once the user disables the extension on an already open page.
 let fyEnabled = false
@@ -166,7 +170,10 @@ document.addEventListener("visibilitychange", () => {
   }
 })
 
-readStorageKeys([EXTENSION_ENABLED_KEY], (config) => {
+readStorageKeys([EXTENSION_ENABLED_KEY], (result) => {
+  // Chrome calls back with no result when the read fails.
+  const config = result || {}
+
   if(config[EXTENSION_ENABLED_KEY] || typeof(config[EXTENSION_ENABLED_KEY]) === "undefined") {
     fyEnabled = true
     document.documentElement.classList.add(FY_ENABLED_CLASS)

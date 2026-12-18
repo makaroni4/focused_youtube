@@ -332,7 +332,7 @@ body.fy-results-page #primary #header /* Hides empty div before search results *
 }
 
 /* Remove invisible div that prevents the logo menu from staying open.  */
-tp-yt-app-drawer {
+html.fy-enabled tp-yt-app-drawer {
   display: none !important;
 }
 
@@ -372,9 +372,10 @@ body.fy-results-page.fy-results-page--infinite-scroll-enabled ytd-continuation-i
   display: block !important;
 }
 
-/* Remove recommend sidebar. Don't target body.fy-watch-page because recommendations can flash onscreen when navigating to channel page */
-#related > *:not(ytd-watch-next-secondary-results-renderer):not(#summaryApp),
-#related ytd-watch-next-secondary-results-renderer > * {
+/* Remove recommend sidebar. Don't target body.fy-watch-page because recommendations can flash onscreen when navigating to channel page.
+   Gated on html.fy-enabled instead: that class is not touched by page-to-page navigation, and it is absent when the extension is off (#86). */
+html.fy-enabled #related > *:not(ytd-watch-next-secondary-results-renderer):not(#summaryApp),
+html.fy-enabled #related ytd-watch-next-secondary-results-renderer > * {
   display: none !important;
 }
 
@@ -424,7 +425,7 @@ body.fy-channel-page .ytd-mini-guide-entry-renderer,
 body.fy-channel-page #sub-menu,
 
 /* Hides "Subscribe" to channel button from videos page */
-ytd-browse[page-subtype='channels'] .app-header {
+body.fy-page ytd-browse[page-subtype='channels'] .app-header {
   display: none;
 }
 
@@ -463,20 +464,20 @@ body.fy-subscriptions-page #content ytd-mini-guide-renderer {
 }
 
 /* Hides notification bell-icon from header menu */
-ytd-notification-topbar-button-renderer.notification-button-style-type-default,
-#country-code.ytd-topbar-logo-renderer,
-#logo-icon.ytd-logo svg g:last-child,
-yt-icon-button#guide-button.ytd-masthead,
-yt-interaction#interaction {
+body.fy-page ytd-notification-topbar-button-renderer.notification-button-style-type-default,
+body.fy-page #country-code.ytd-topbar-logo-renderer,
+body.fy-page #logo-icon.ytd-logo svg g:last-child,
+body.fy-page yt-icon-button#guide-button.ytd-masthead,
+body.fy-page yt-interaction#interaction {
   display: none !important;
 }
 
-ytd-topbar-logo-renderer#logo {
+body.fy-page ytd-topbar-logo-renderer#logo {
   display: flex;
   align-items: center;
 }
 
-#logo.ytd-masthead:before {
+body.fy-page #logo.ytd-masthead:before {
   width: 22px;
   min-width: 22px;
   height: 22px;
@@ -490,7 +491,7 @@ ytd-topbar-logo-renderer#logo {
   content: "";
 }
 
-#logo.ytd-topbar-logo-renderer:focus-visible {
+body.fy-page #logo.ytd-topbar-logo-renderer:focus-visible {
   outline: none !important;
 }
 
@@ -512,7 +513,7 @@ body.fy-watch-page #logo.ytd-masthead:before {
     background-image: url("chrome-extension://__MSG_@@extension_id__/images/bars_dark.svg");
   }
 
-  #logo.ytd-masthead:before {
+  body.fy-page #logo.ytd-masthead:before {
     background-image: url("chrome-extension://__MSG_@@extension_id__/images/bars_dark.svg");
   }
 
@@ -526,7 +527,7 @@ body.fy-watch-page #logo.ytd-masthead:before {
     color: #E2E2E2;
   }
 
-  ::placeholder {
+  .fy-search-form__text-input::placeholder {
     color: #E2E2E2;
     opacity: 0.5;
   }

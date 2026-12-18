@@ -18,7 +18,8 @@ import {
 import {
   observeDOM,
   hideSectionByTitle,
-  cleanUpFYClasses
+  cleanUpFYClasses,
+  teardownFY
 } from "@helpers/dom"
 
 import { browserAPI } from "@helpers/browser.js"
@@ -36,7 +37,24 @@ import { initSubscriptionsPage } from "@helpers/pages/subscriptions-page"
 
 recordInstalledAtTimestamp()
 
-document.body.style.display = "block"
+// Marks the document as FY-enabled. Lives on <html> rather than <body> so that
+// cleanUpFYClasses() on SPA navigation does not drop it; CSS rules that must
+// stay applied across navigations are gated on it.
+const FY_ENABLED_CLASS = "fy-enabled"
+
+// The stylesheet hides <body> until we know whether FY is enabled, so rules
+// gated on FY_ENABLED_CLASS never flash content on first paint.
+const showPage = () => {
+  document.body.style.display = "block"
+}
+
+// Safety net: if the storage read below fails or never calls back, show the
+// page anyway rather than leaving YouTube blank. showPage() is idempotent.
+setTimeout(showPage, 1000)
+
+// Mirrors EXTENSION_ENABLED_KEY so async callbacks (timers, observers) can
+// bail out once the user disables the extension on an already open page.
+let fyEnabled = false
 
 const initFY = () => {
   cleanUpFYClasses()
@@ -66,7 +84,9 @@ const initFY = () => {
   document.body.classList.add("fy-page")
 
   setTimeout(() => {
-    mountReviewReminder()
+    if (fyEnabled) {
+      mountReviewReminder()
+    }
   }, 5000)
 }
 
@@ -116,7 +136,15 @@ browserAPI.storage.onChanged.addListener((changes) => {
       if(newValue) {
         enableTheaterMode()
       } else {
+        fyEnabled = false
         clearTheaterModeCookie()
+
+        // Revert FY changes right away instead of relying solely on the reload
+        // below: background tabs only reload once a visibilitychange fires, which
+        // is not guaranteed in every Chromium browser (reported on Dia, #86), and
+        // until then the page stayed "focused".
+        document.documentElement.classList.remove(FY_ENABLED_CLASS)
+        teardownFY()
       }
 
       // When changing the extension state, we need to reload the page to properly
@@ -142,8 +170,15 @@ document.addEventListener("visibilitychange", () => {
   }
 })
 
-readStorageKeys([EXTENSION_ENABLED_KEY], (config) => {
+readStorageKeys([EXTENSION_ENABLED_KEY], (result) => {
+  // Chrome calls back with no result when the read fails.
+  const config = result || {}
+
   if(config[EXTENSION_ENABLED_KEY] || typeof(config[EXTENSION_ENABLED_KEY]) === "undefined") {
+    fyEnabled = true
+    document.documentElement.classList.add(FY_ENABLED_CLASS)
+    showPage()
+
     initFY()
 
     mountLogoMenu()
@@ -169,6 +204,7 @@ readStorageKeys([EXTENSION_ENABLED_KEY], (config) => {
       }
     })
   } else {
+    showPage()
     clearTheaterModeCookie()
   }
 })

@@ -29,6 +29,15 @@ export const hideSectionByTitle = (titleText) => {
   }
 }
 
+// Every observer is tracked so that disabling the extension can stop all of
+// them at once; otherwise they keep re-applying FY classes and DOM changes.
+const activeObservers = new Set()
+
+export const disconnectObservers = () => {
+  activeObservers.forEach(observer => observer.disconnect())
+  activeObservers.clear()
+}
+
 export const observeDOM = (obj, selector, callback) => {
   let observer = new window.MutationObserver(function (mutations) {
     if(mutations[0].addedNodes.length &&
@@ -42,6 +51,10 @@ export const observeDOM = (obj, selector, callback) => {
     childList: true,
     subtree: true
   })
+
+  activeObservers.add(observer)
+
+  return observer
 }
 
 export const cleanUpFYClasses = () => {
@@ -49,5 +62,19 @@ export const cleanUpFYClasses = () => {
 
   currentFYBodyClasses.forEach(fyClassName => {
     document.body.classList.remove(fyClassName)
+  })
+}
+
+// Reverts everything FY applied to the current page without a reload, so the
+// page goes back to plain YouTube even when the reload does not happen.
+export const teardownFY = () => {
+  disconnectObservers()
+  cleanUpFYClasses()
+
+  document.querySelectorAll(".fy-logo-menu, .fy-review-reminder").forEach($el => $el.remove())
+  document.querySelectorAll(".fy-invisible").forEach($el => $el.classList.remove("fy-invisible"))
+
+  document.querySelectorAll("[data-fy-shorts-container]").forEach($el => {
+    $el.removeAttribute("data-fy-shorts-container")
   })
 }

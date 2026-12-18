@@ -18,7 +18,8 @@ import {
 import {
   observeDOM,
   hideSectionByTitle,
-  cleanUpFYClasses
+  cleanUpFYClasses,
+  teardownFY
 } from "@helpers/dom"
 
 import { browserAPI } from "@helpers/browser.js"
@@ -37,6 +38,10 @@ import { initSubscriptionsPage } from "@helpers/pages/subscriptions-page"
 recordInstalledAtTimestamp()
 
 document.body.style.display = "block"
+
+// Mirrors EXTENSION_ENABLED_KEY so async callbacks (timers, observers) can
+// bail out once the user disables the extension on an already open page.
+let fyEnabled = false
 
 const initFY = () => {
   cleanUpFYClasses()
@@ -66,7 +71,9 @@ const initFY = () => {
   document.body.classList.add("fy-page")
 
   setTimeout(() => {
-    mountReviewReminder()
+    if (fyEnabled) {
+      mountReviewReminder()
+    }
   }, 5000)
 }
 
@@ -116,7 +123,14 @@ browserAPI.storage.onChanged.addListener((changes) => {
       if(newValue) {
         enableTheaterMode()
       } else {
+        fyEnabled = false
         clearTheaterModeCookie()
+
+        // Revert FY changes right away instead of relying solely on the reload
+        // below: background tabs only reload once a visibilitychange fires, which
+        // is not guaranteed in every Chromium browser (reported on Dia, #86), and
+        // until then the page stayed "focused".
+        teardownFY()
       }
 
       // When changing the extension state, we need to reload the page to properly
@@ -144,6 +158,8 @@ document.addEventListener("visibilitychange", () => {
 
 readStorageKeys([EXTENSION_ENABLED_KEY], (config) => {
   if(config[EXTENSION_ENABLED_KEY] || typeof(config[EXTENSION_ENABLED_KEY]) === "undefined") {
+    fyEnabled = true
+
     initFY()
 
     mountLogoMenu()
